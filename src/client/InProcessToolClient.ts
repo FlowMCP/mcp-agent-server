@@ -14,9 +14,13 @@ class InProcessToolClient implements ToolClient {
     }
 
 
-    static async create( { schemaPaths, serverParams = {} }: { schemaPaths: string[], serverParams?: Record<string, string> } ): Promise<InProcessToolClient> {
+    // resolveBases: folders whose node_modules hold the packages a schema declares in
+    // requiredLibraries — pass the allowed-libraries folder. Core never falls back to the
+    // server's own dependencies: without a base, a schema that needs a package fails with
+    // LIB-003 (allowed Node built-ins such as zlib or crypto need no base).
+    static async create( { schemaPaths, serverParams = {}, resolveBases = [] }: { schemaPaths: string[], serverParams?: Record<string, string>, resolveBases?: string[] } ): Promise<InProcessToolClient> {
         const client = new InProcessToolClient()
-        await client.#loadSchemas( { schemaPaths, serverParams } )
+        await client.#loadSchemas( { schemaPaths, serverParams, resolveBases } )
 
         return client
     }
@@ -30,9 +34,22 @@ class InProcessToolClient implements ToolClient {
     }
 
 
-    async #loadSchemas( { schemaPaths, serverParams }: { schemaPaths: string[], serverParams: Record<string, string> } ) {
+    async #loadSchemas( { schemaPaths, serverParams, resolveBases }: { schemaPaths: string[], serverParams: Record<string, string>, resolveBases: string[] } ) {
         for( const schemaPath of schemaPaths ) {
-            const { main, handlerMap } = await FlowMCP.loadSchema( { filePath: schemaPath } )
+            const loaded = await FlowMCP.loadSchema( { filePath: schemaPath, resolveBases } )
+            const { main, handlerMap } = loaded
+
+            // The loader rejects a schema (e.g. a forbidden pattern found by the security
+            // scan) with status false and no main — report it instead of failing on main.version.
+            if( loaded.status === false || !main ) {
+                const messages = Array.isArray( loaded.messages ) ? loaded.messages : []
+
+                throw new MASError( {
+                    code: MAS_ERROR_CODES.SCHEMA_INVALID,
+                    message: `Schema "${schemaPath}" was rejected by the FlowMCP loader: ${messages.join( '; ' ) || 'no main export'}`,
+                    details: { schemaPath, messages }
+                } )
+            }
 
             if( !main.version || !/^4\.\d+\.\d+$/.test( main.version ) ) {
                 throw new MASError( {

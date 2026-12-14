@@ -2,9 +2,10 @@ import type { ToolClient, Tool, ToolResult } from '../types/index.js';
 declare class InProcessToolClient implements ToolClient {
     #private;
     private constructor();
-    static create({ schemaPaths, serverParams }: {
+    static create({ schemaPaths, serverParams, resolveBases }: {
         schemaPaths: string[];
         serverParams?: Record<string, string>;
+        resolveBases?: string[];
     }): Promise<InProcessToolClient>;
     static fromSchemas({ schemas, serverParams }: {
         schemas: any[];

@@ -43,9 +43,45 @@ describe( 'InProcessToolClient', () => {
                 schemaPaths: [ '/path/to/schema.mjs' ]
             } )
 
-            expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/path/to/schema.mjs' } )
+            expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/path/to/schema.mjs', resolveBases: [] } )
             expect( mockPrepareServerTool ).toHaveBeenCalledTimes( 1 )
             expect( client ).toBeDefined()
+        } )
+
+
+        test( 'forwards resolveBases (the allowed-libraries folder) to the loader', async () => {
+            mockLoadSchema.mockReset()
+            mockPrepareServerTool.mockReset()
+
+            mockLoadSchema.mockResolvedValueOnce( {
+                main: { version: '4.0.0', namespace: 'test', tools: {} },
+                handlerMap: {}
+            } )
+
+            await InProcessToolClient.create( {
+                schemaPaths: [ '/path/to/schema.mjs' ],
+                resolveBases: [ '/opt/flowmcp/allowed-libraries' ]
+            } )
+
+            expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/path/to/schema.mjs', resolveBases: [ '/opt/flowmcp/allowed-libraries' ] } )
+        } )
+
+
+        test( 'reports a schema the loader rejected as MAS_SCHEMA_INVALID with the loader messages', async () => {
+            mockLoadSchema.mockReset()
+            mockPrepareServerTool.mockReset()
+
+            mockLoadSchema.mockResolvedValueOnce( {
+                status: false,
+                messages: [ 'SEC001 /path/to/bad.mjs: Forbidden pattern "import" found at line 1' ],
+                main: null,
+                handlerMap: {}
+            } )
+
+            await expect(
+                InProcessToolClient.create( { schemaPaths: [ '/path/to/bad.mjs' ] } )
+            ).rejects.toThrow( 'SEC001' )
+            expect( mockPrepareServerTool ).not.toHaveBeenCalled()
         } )
 
 

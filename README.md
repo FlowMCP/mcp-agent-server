@@ -237,8 +237,10 @@ Each entry in `toolSources` defines where the agent gets its tools from:
 | Key | Type | Description | Required |
 |-----|------|-------------|----------|
 | type | string | Source type. Currently `'flowmcp'` | Yes |
-| schemas | array | FlowMCP schema objects | Yes |
+| schemas | array | FlowMCP schema objects | Yes, unless `schemaPaths` is given |
+| schemaPaths | array | Paths of FlowMCP schema files; each file is security-scanned before it is loaded | No |
 | serverParams | object | Environment variables / API keys for schemas | No |
+| resolveBases | array | Folders whose `node_modules` hold the packages schemas declare in `requiredLibraries` — pass your allowed-libraries folder. Packages never resolve from the server's own dependencies; without a base, a schema that needs a package fails with `LIB-003`. Allowed Node built-ins (`zlib`, `crypto`, …) need no base | No |
 
 ## A2A Adapter
 

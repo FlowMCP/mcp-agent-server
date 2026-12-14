@@ -86,6 +86,9 @@ export interface ToolConfig {
 export interface ToolSource {
     type: 'flowmcp' | 'mcp-remote'
     schemas?: unknown[]
+    schemaPaths?: string[]
+    serverParams?: Record<string, string>
+    resolveBases?: string[]
     url?: string
 }
 

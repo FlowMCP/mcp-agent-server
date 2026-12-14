@@ -209,7 +209,7 @@ describe( 'ToolRegistry', () => {
 
             await registry.createToolClient( { name: 'defi-research' } )
 
-            expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/schemas/defilama.mjs' } )
+            expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/schemas/defilama.mjs', resolveBases: [] } )
             expect( mockPrepareServerTool ).toHaveBeenCalledWith(
                 expect.objectContaining( {
                     serverParams: { DEFILAMA_KEY: 'test-key' }

@@ -4,7 +4,11 @@ declare module 'flowmcp' {
             filePath: string
             listsDir?: string
             allowlist?: string[]
+            resolveBase?: string
+            resolveBases?: string[]
         } ): Promise<{
+            status?: boolean
+            messages?: string[]
             main: any
             handlerMap: any
             resourceHandlerMap?: any
