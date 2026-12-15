@@ -43,7 +43,7 @@
         "@modelcontextprotocol/ext-apps": "^1.2.2",
         "@modelcontextprotocol/sdk": "^1.26.0",
         "express": "^4.21.0",
-        "flowmcp": "github:FlowMCP/flowmcp-core#d18e55113550b4e3e21b851c5898871d1592c0ad"
+        "flowmcp": "github:FlowMCP/flowmcp-core#479ed0ce2b466edc8ab38eeab2a718921cc4ea4c"
     },
     "peerDependencies": {
         "express": "^4.21.0"
