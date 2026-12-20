@@ -47,10 +47,10 @@ describe( 'MASError', () => {
 
 describe( 'MAS_ERROR_CODES', () => {
 
-    it( 'has all 15 error codes', () => {
+    it( 'has all 16 error codes', () => {
         const codes = Object.values( MAS_ERROR_CODES )
 
-        expect( codes ).toHaveLength( 15 )
+        expect( codes ).toHaveLength( 16 )
     } )
 
 
@@ -65,6 +65,7 @@ describe( 'MAS_ERROR_CODES', () => {
     it( 'has expected codes', () => {
         expect( MAS_ERROR_CODES.ENV_MISSING ).toBe( 'MAS_ENV_MISSING' )
         expect( MAS_ERROR_CODES.SCHEMA_VERSION ).toBe( 'MAS_SCHEMA_VERSION' )
+        expect( MAS_ERROR_CODES.REQUEST_TIMEOUT_INVALID ).toBe( 'MAS_REQUEST_TIMEOUT_INVALID' )
         expect( MAS_ERROR_CODES.LLM_CONFIG_MISSING ).toBe( 'MAS_LLM_CONFIG_MISSING' )
         expect( MAS_ERROR_CODES.TOOL_NOT_FOUND ).toBe( 'MAS_TOOL_NOT_FOUND' )
         expect( MAS_ERROR_CODES.AGENT_MAX_ROUNDS ).toBe( 'MAS_AGENT_MAX_ROUNDS' )

@@ -66,7 +66,8 @@ const { mcp } = await AgentToolsServer.create( {
                 {
                     type: 'flowmcp',
                     schemas: [ defilamaSchema, coingeckoSchema ],
-                    serverParams: { DEFILAMA_KEY: process.env.DEFILAMA_KEY }
+                    serverParams: { DEFILAMA_KEY: process.env.DEFILAMA_KEY },
+                    requestTimeoutMs: 60000
                 }
             ],
             execution: {
@@ -142,7 +143,7 @@ Creates a server from a FlowMCP v3.0.0 agent manifest.
 **Method**
 
 ```
-AgentToolsServer.fromManifest( { manifest, llm, schemas, serverParams, routePath } )
+AgentToolsServer.fromManifest( { manifest, llm, schemas, serverParams, requestTimeoutMs, routePath } )
 ```
 
 | Key | Type | Description | Required |
@@ -151,6 +152,7 @@ AgentToolsServer.fromManifest( { manifest, llm, schemas, serverParams, routePath
 | llm | object | LLM config `{ baseURL, apiKey }` | Yes |
 | schemas | array | FlowMCP schema objects for the agent's tools | No |
 | serverParams | object | API keys for schemas | No |
+| requestTimeoutMs | number | Time limit per tool call in milliseconds, see [Time limit per tool call](#time-limit-per-tool-call) | Yes, when `schemas` is given |
 | routePath | string | Express route path. Default `'/mcp'` | No |
 
 **Example**
@@ -165,7 +167,8 @@ const { mcp } = await AgentToolsServer.fromManifest( {
         apiKey: process.env.OPENROUTER_API_KEY
     },
     schemas: [ etherscanSchema, defilamaSchema ],
-    serverParams: { ETHERSCAN_API_KEY: process.env.ETHERSCAN_API_KEY }
+    serverParams: { ETHERSCAN_API_KEY: process.env.ETHERSCAN_API_KEY },
+    requestTimeoutMs: 60000
 } )
 ```
 
@@ -240,7 +243,12 @@ Each entry in `toolSources` defines where the agent gets its tools from:
 | schemas | array | FlowMCP schema objects | Yes, unless `schemaPaths` is given |
 | schemaPaths | array | Paths of FlowMCP schema files; each file is security-scanned before it is loaded | No |
 | serverParams | object | Environment variables / API keys for schemas | No |
+| requestTimeoutMs | number | Time limit per tool call in milliseconds, see below | Yes |
 | resolveBases | array | Folders whose `node_modules` hold the packages schemas declare in `requiredLibraries` — pass your allowed-libraries folder. Packages never resolve from the server's own dependencies; without a base, a schema that needs a package fails with `LIB-003`. Allowed Node built-ins (`zlib`, `crypto`, …) need no base | No |
+
+### Time limit per tool call
+
+Every FlowMCP tool call has a time limit. The server hands `requestTimeoutMs` to FlowMCP core as `timeout`; core requires it and has no default, and so does this server. A missing value, or one that is not a positive whole number, stops the server at start with `MAS_REQUEST_TIMEOUT_INVALID` — no tool is skipped silently. A tool that does not answer in time returns `isError: true` with the message `Timeout: no answer within <n> ms`.
 
 ## A2A Adapter
 

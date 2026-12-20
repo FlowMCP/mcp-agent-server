@@ -141,12 +141,13 @@ class ToolRegistry {
         const { type } = source
 
         if( type === 'flowmcp' ) {
-            const { schemaPaths, schemas, serverParams, resolveBases } = source
+            const { schemaPaths, schemas, serverParams, resolveBases, requestTimeoutMs } = source
 
             if( schemas && schemas.length > 0 ) {
                 const toolClient = await InProcessToolClient.fromSchemas( {
                     schemas,
-                    serverParams: serverParams || {}
+                    serverParams: serverParams || {},
+                    requestTimeoutMs
                 } )
 
                 return toolClient
@@ -155,7 +156,8 @@ class ToolRegistry {
             const toolClient = await InProcessToolClient.create( {
                 schemaPaths: schemaPaths || [],
                 serverParams: serverParams || {},
-                resolveBases: resolveBases || []
+                resolveBases: resolveBases || [],
+                requestTimeoutMs
             } )
 
             return toolClient

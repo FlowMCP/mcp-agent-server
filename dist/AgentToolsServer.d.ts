@@ -10,11 +10,12 @@ declare class AgentToolsServer extends EventEmitter {
         toolRegistry: ToolRegistry;
         taskManager: TaskManager;
     });
-    static fromManifest({ manifest, llm, schemas, serverParams, subAgents, elicitation, routePath }: {
+    static fromManifest({ manifest, llm, schemas, serverParams, requestTimeoutMs, subAgents, elicitation, routePath }: {
         manifest: Record<string, any>;
         llm: LLMConfig;
         schemas?: any[];
         serverParams?: Record<string, string>;
+        requestTimeoutMs?: number;
         subAgents?: Record<string, {
             url: string;
         }>;

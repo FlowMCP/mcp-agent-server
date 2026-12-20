@@ -33,14 +33,22 @@ class AgentToolsServer extends EventEmitter {
     }
 
 
-    static async fromManifest( { manifest, llm, schemas = [], serverParams = {}, subAgents = {}, elicitation = false, routePath = '/mcp' }: { manifest: Record<string, any>, llm: LLMConfig, schemas?: any[], serverParams?: Record<string, string>, subAgents?: Record<string, { url: string }>, elicitation?: boolean, routePath?: string } ) {
+    static async fromManifest( { manifest, llm, schemas = [], serverParams = {}, requestTimeoutMs, subAgents = {}, elicitation = false, routePath = '/mcp' }: { manifest: Record<string, any>, llm: LLMConfig, schemas?: any[], serverParams?: Record<string, string>, requestTimeoutMs?: number, subAgents?: Record<string, { url: string }>, elicitation?: boolean, routePath?: string } ) {
         const toolSources: any[] = []
 
         if( schemas.length > 0 ) {
+            if( !Number.isInteger( requestTimeoutMs ) || ( requestTimeoutMs as number ) <= 0 ) {
+                throw new MASError( {
+                    code: MAS_ERROR_CODES.REQUEST_TIMEOUT_INVALID,
+                    message: `requestTimeoutMs is required when schemas are given and must be a positive whole number of milliseconds. Found: ${String( requestTimeoutMs )}`
+                } )
+            }
+
             toolSources.push( {
                 type: 'flowmcp',
                 schemas,
-                serverParams
+                serverParams,
+                requestTimeoutMs
             } )
         }
 

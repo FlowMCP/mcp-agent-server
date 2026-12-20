@@ -40,12 +40,35 @@ describe( 'InProcessToolClient', () => {
             } )
 
             const client = await InProcessToolClient.create( {
-                schemaPaths: [ '/path/to/schema.mjs' ]
+                schemaPaths: [ '/path/to/schema.mjs' ],
+                requestTimeoutMs: 5000
             } )
 
             expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/path/to/schema.mjs', resolveBases: [] } )
             expect( mockPrepareServerTool ).toHaveBeenCalledTimes( 1 )
+            expect( mockPrepareServerTool ).toHaveBeenCalledWith( expect.objectContaining( { timeout: 5000 } ) )
             expect( client ).toBeDefined()
+        } )
+
+
+        test( 'rejects a missing requestTimeoutMs with MAS_REQUEST_TIMEOUT_INVALID before loading', async () => {
+            mockLoadSchema.mockReset()
+            mockPrepareServerTool.mockReset()
+
+            await expect(
+                InProcessToolClient.create( { schemaPaths: [ '/path/to/schema.mjs' ] } as any )
+            ).rejects.toThrow( 'requestTimeoutMs is required' )
+            expect( mockLoadSchema ).not.toHaveBeenCalled()
+        } )
+
+
+        test( 'rejects a requestTimeoutMs that is not a positive whole number', async () => {
+            await expect(
+                InProcessToolClient.create( { schemaPaths: [], requestTimeoutMs: 0 } )
+            ).rejects.toThrow( 'requestTimeoutMs is required' )
+            await expect(
+                InProcessToolClient.create( { schemaPaths: [], requestTimeoutMs: 1.5 } )
+            ).rejects.toThrow( 'requestTimeoutMs is required' )
         } )
 
 
@@ -60,7 +83,8 @@ describe( 'InProcessToolClient', () => {
 
             await InProcessToolClient.create( {
                 schemaPaths: [ '/path/to/schema.mjs' ],
-                resolveBases: [ '/opt/flowmcp/allowed-libraries' ]
+                resolveBases: [ '/opt/flowmcp/allowed-libraries' ],
+                requestTimeoutMs: 5000
             } )
 
             expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/path/to/schema.mjs', resolveBases: [ '/opt/flowmcp/allowed-libraries' ] } )
@@ -79,7 +103,7 @@ describe( 'InProcessToolClient', () => {
             } )
 
             await expect(
-                InProcessToolClient.create( { schemaPaths: [ '/path/to/bad.mjs' ] } )
+                InProcessToolClient.create( { schemaPaths: [ '/path/to/bad.mjs' ], requestTimeoutMs: 5000 } )
             ).rejects.toThrow( 'SEC001' )
             expect( mockPrepareServerTool ).not.toHaveBeenCalled()
         } )
@@ -95,7 +119,7 @@ describe( 'InProcessToolClient', () => {
             } )
 
             await expect(
-                InProcessToolClient.create( { schemaPaths: [ '/path/to/old.mjs' ] } )
+                InProcessToolClient.create( { schemaPaths: [ '/path/to/old.mjs' ], requestTimeoutMs: 5000 } )
             ).rejects.toThrow( 'not v4' )
         } )
 
@@ -110,7 +134,7 @@ describe( 'InProcessToolClient', () => {
             } )
 
             await expect(
-                InProcessToolClient.create( { schemaPaths: [ '/path/to/noversion.mjs' ] } )
+                InProcessToolClient.create( { schemaPaths: [ '/path/to/noversion.mjs' ], requestTimeoutMs: 5000 } )
             ).rejects.toThrow( 'not v4' )
         } )
 
@@ -134,7 +158,8 @@ describe( 'InProcessToolClient', () => {
                 .mockReturnValueOnce( { toolName: 'get_b_b', description: 'B', zod: {}, func: vi.fn() } )
 
             const client = await InProcessToolClient.create( {
-                schemaPaths: [ '/a.mjs', '/b.mjs' ]
+                schemaPaths: [ '/a.mjs', '/b.mjs' ],
+                requestTimeoutMs: 5000
             } )
 
             expect( mockLoadSchema ).toHaveBeenCalledTimes( 2 )
@@ -161,7 +186,7 @@ describe( 'InProcessToolClient', () => {
                 .mockReturnValueOnce( { toolName: 'get_a_test', description: 'A', zod: { type: 'object' }, func: vi.fn() } )
                 .mockReturnValueOnce( { toolName: 'get_b_test', description: 'B', zod: { type: 'object' }, func: vi.fn() } )
 
-            const client = await InProcessToolClient.create( { schemaPaths: [ '/test.mjs' ] } )
+            const client = await InProcessToolClient.create( { schemaPaths: [ '/test.mjs' ], requestTimeoutMs: 5000 } )
             const { tools } = await client.listTools()
 
             expect( tools ).toHaveLength( 2 )
@@ -174,7 +199,7 @@ describe( 'InProcessToolClient', () => {
             mockLoadSchema.mockReset()
             mockPrepareServerTool.mockReset()
 
-            const client = await InProcessToolClient.create( { schemaPaths: [] } )
+            const client = await InProcessToolClient.create( { schemaPaths: [], requestTimeoutMs: 5000 } )
             const { tools } = await client.listTools()
 
             expect( tools ).toHaveLength( 0 )
@@ -203,7 +228,7 @@ describe( 'InProcessToolClient', () => {
                 func: mockFunc
             } )
 
-            const client = await InProcessToolClient.create( { schemaPaths: [ '/test.mjs' ] } )
+            const client = await InProcessToolClient.create( { schemaPaths: [ '/test.mjs' ], requestTimeoutMs: 5000 } )
             const result = await client.callTool( { name: 'get_data_test', arguments: { query: 'test' } } )
 
             expect( mockFunc ).toHaveBeenCalledWith( { query: 'test' } )
@@ -215,7 +240,7 @@ describe( 'InProcessToolClient', () => {
             mockLoadSchema.mockReset()
             mockPrepareServerTool.mockReset()
 
-            const client = await InProcessToolClient.create( { schemaPaths: [] } )
+            const client = await InProcessToolClient.create( { schemaPaths: [], requestTimeoutMs: 5000 } )
             const result = await client.callTool( { name: 'unknown', arguments: {} } )
 
             expect( result.isError ).toBe( true )
@@ -229,7 +254,7 @@ describe( 'InProcessToolClient', () => {
             mockLoadSchema.mockReset()
             mockPrepareServerTool.mockReset()
 
-            const client = await InProcessToolClient.create( { schemaPaths: [] } )
+            const client = await InProcessToolClient.create( { schemaPaths: [], requestTimeoutMs: 5000 } )
 
             await expect( client.close() ).resolves.toBeUndefined()
         } )

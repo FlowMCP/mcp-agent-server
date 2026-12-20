@@ -10,17 +10,31 @@ class InProcessToolClient {
     // requiredLibraries — pass the allowed-libraries folder. Core never falls back to the
     // server's own dependencies: without a base, a schema that needs a package fails with
     // LIB-003 (allowed Node built-ins such as zlib or crypto need no base).
-    static async create({ schemaPaths, serverParams = {}, resolveBases = [] }) {
+    // requestTimeoutMs: time limit per tool call in milliseconds, handed to core as `timeout`.
+    // Required, no default: a missing or invalid value stops the client before any tool is prepared.
+    static async create({ schemaPaths, serverParams = {}, resolveBases = [], requestTimeoutMs }) {
+        InProcessToolClient.#validateRequestTimeout({ requestTimeoutMs });
         const client = new InProcessToolClient();
-        await client.#loadSchemas({ schemaPaths, serverParams, resolveBases });
+        await client.#loadSchemas({ schemaPaths, serverParams, resolveBases, requestTimeoutMs });
         return client;
     }
-    static async fromSchemas({ schemas, serverParams = {} }) {
+    static async fromSchemas({ schemas, serverParams = {}, requestTimeoutMs }) {
+        InProcessToolClient.#validateRequestTimeout({ requestTimeoutMs });
         const client = new InProcessToolClient();
-        await client.#loadPreloadedSchemas({ schemas, serverParams });
+        await client.#loadPreloadedSchemas({ schemas, serverParams, requestTimeoutMs });
         return client;
     }
-    async #loadSchemas({ schemaPaths, serverParams, resolveBases }) {
+    static #validateRequestTimeout({ requestTimeoutMs }) {
+        if (Number.isInteger(requestTimeoutMs) && requestTimeoutMs > 0) {
+            return;
+        }
+        throw new MASError({
+            code: MAS_ERROR_CODES.REQUEST_TIMEOUT_INVALID,
+            message: `requestTimeoutMs is required and must be a positive whole number of milliseconds. Found: ${String(requestTimeoutMs)}`,
+            details: { requestTimeoutMs }
+        });
+    }
+    async #loadSchemas({ schemaPaths, serverParams, resolveBases, requestTimeoutMs }) {
         for (const schemaPath of schemaPaths) {
             const loaded = await FlowMCP.loadSchema({ filePath: schemaPath, resolveBases });
             const { main, handlerMap } = loaded;
@@ -44,12 +58,12 @@ class InProcessToolClient {
             const toolNames = Object.keys(main['tools'] || {});
             for (const routeName of toolNames) {
                 const { toolName, description, zod, func } = FlowMCP
-                    .prepareServerTool({ main, handlerMap, serverParams, routeName });
+                    .prepareServerTool({ main, handlerMap, serverParams, routeName, timeout: requestTimeoutMs });
                 this.#tools.set(toolName, { name: toolName, description, inputSchema: zod, func });
             }
         }
     }
-    async #loadPreloadedSchemas({ schemas, serverParams }) {
+    async #loadPreloadedSchemas({ schemas, serverParams, requestTimeoutMs }) {
         for (const schema of schemas) {
             const main = schema;
             const rawHandlers = schema.handlers || {};
@@ -65,7 +79,7 @@ class InProcessToolClient {
             for (const routeName of toolNames) {
                 try {
                     const { toolName, description, zod, func } = FlowMCP
-                        .prepareServerTool({ main, handlerMap, serverParams, routeName });
+                        .prepareServerTool({ main, handlerMap, serverParams, routeName, timeout: requestTimeoutMs });
                     this.#tools.set(toolName, { name: toolName, description, inputSchema: zod, func });
                 }
                 catch (err) {

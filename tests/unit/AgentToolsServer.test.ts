@@ -124,7 +124,7 @@ const testConfig = {
                 maxTokens: 2048
             },
             toolSources: [
-                { type: 'flowmcp', schemas: [], serverParams: {} }
+                { type: 'flowmcp', schemas: [], serverParams: {}, requestTimeoutMs: 5000 }
             ],
             execution: {
                 taskSupport: 'optional'
@@ -147,7 +147,7 @@ const testConfig = {
                 maxTokens: 1024
             },
             toolSources: [
-                { type: 'flowmcp', schemas: [], serverParams: {} }
+                { type: 'flowmcp', schemas: [], serverParams: {}, requestTimeoutMs: 5000 }
             ]
         }
     ]
@@ -182,6 +182,33 @@ describe( 'AgentToolsServer', () => {
             delete ( configWithoutRoute as Record<string, unknown> ).routePath
 
             const { mcp } = await AgentToolsServer.create( configWithoutRoute )
+
+            expect( mcp ).toBeDefined()
+        } )
+    } )
+
+
+    describe( 'fromManifest', () => {
+        const manifest = { name: 'demo-agent', description: 'Demo agent', systemPrompt: 'You are a demo agent.', model: 'demo-model', maxRounds: 2, maxTokens: 512 }
+        const schemas = [ { version: '4.0.0', namespace: 'demo', tools: { getDemo: {} } } ]
+
+
+        test( 'rejects schemas without requestTimeoutMs with MAS_REQUEST_TIMEOUT_INVALID', async () => {
+            await expect(
+                AgentToolsServer.fromManifest( { manifest, llm: testConfig.llm, schemas } )
+            ).rejects.toThrow( 'requestTimeoutMs is required' )
+        } )
+
+
+        test( 'accepts schemas with a requestTimeoutMs', async () => {
+            const { mcp } = await AgentToolsServer.fromManifest( { manifest, llm: testConfig.llm, schemas, requestTimeoutMs: 5000 } )
+
+            expect( mcp ).toBeDefined()
+        } )
+
+
+        test( 'needs no requestTimeoutMs without schemas', async () => {
+            const { mcp } = await AgentToolsServer.fromManifest( { manifest, llm: testConfig.llm } )
 
             expect( mcp ).toBeDefined()
         } )

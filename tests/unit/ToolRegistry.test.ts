@@ -42,7 +42,8 @@ const createToolConfigs = () => {
                 {
                     type: 'flowmcp',
                     schemaPaths: [ '/schemas/defilama.mjs' ],
-                    serverParams: { DEFILAMA_KEY: 'test-key' }
+                    serverParams: { DEFILAMA_KEY: 'test-key' },
+                    requestTimeoutMs: 5000
                 }
             ],
             execution: {
@@ -69,7 +70,8 @@ const createToolConfigs = () => {
             toolSources: [
                 {
                     type: 'flowmcp',
-                    schemas: [ { name: 'coingecko', routes: { getPrice: {} } } ]
+                    schemas: [ { name: 'coingecko', routes: { getPrice: {} } } ],
+                    requestTimeoutMs: 5000
                 }
             ]
         }
@@ -212,7 +214,8 @@ describe( 'ToolRegistry', () => {
             expect( mockLoadSchema ).toHaveBeenCalledWith( { filePath: '/schemas/defilama.mjs', resolveBases: [] } )
             expect( mockPrepareServerTool ).toHaveBeenCalledWith(
                 expect.objectContaining( {
-                    serverParams: { DEFILAMA_KEY: 'test-key' }
+                    serverParams: { DEFILAMA_KEY: 'test-key' },
+                    timeout: 5000
                 } )
             )
         } )
@@ -263,8 +266,8 @@ describe( 'ToolRegistry', () => {
                     inputSchema: { type: 'object', properties: {} },
                     agent: { systemPrompt: 'Test', model: 'test', maxRounds: 1, maxTokens: 1024 },
                     toolSources: [
-                        { type: 'flowmcp', schemas: [ { version: '4.0.0', namespace: 'api-a', tools: { getA: {} } } ] },
-                        { type: 'flowmcp', schemas: [ { version: '4.0.0', namespace: 'api-b', tools: { getB: {} } } ] }
+                        { type: 'flowmcp', schemas: [ { version: '4.0.0', namespace: 'api-a', tools: { getA: {} } } ], requestTimeoutMs: 5000 },
+                        { type: 'flowmcp', schemas: [ { version: '4.0.0', namespace: 'api-b', tools: { getB: {} } } ], requestTimeoutMs: 5000 }
                     ]
                 }
             ]

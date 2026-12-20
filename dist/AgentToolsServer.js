@@ -26,13 +26,20 @@ class AgentToolsServer extends EventEmitter {
         this.#transports = {};
         this.#sseClients = new Set();
     }
-    static async fromManifest({ manifest, llm, schemas = [], serverParams = {}, subAgents = {}, elicitation = false, routePath = '/mcp' }) {
+    static async fromManifest({ manifest, llm, schemas = [], serverParams = {}, requestTimeoutMs, subAgents = {}, elicitation = false, routePath = '/mcp' }) {
         const toolSources = [];
         if (schemas.length > 0) {
+            if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs <= 0) {
+                throw new MASError({
+                    code: MAS_ERROR_CODES.REQUEST_TIMEOUT_INVALID,
+                    message: `requestTimeoutMs is required when schemas are given and must be a positive whole number of milliseconds. Found: ${String(requestTimeoutMs)}`
+                });
+            }
             toolSources.push({
                 type: 'flowmcp',
                 schemas,
-                serverParams
+                serverParams,
+                requestTimeoutMs
             });
         }
         Object.entries(subAgents)

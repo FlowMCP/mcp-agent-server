@@ -20,6 +20,7 @@ declare module 'flowmcp' {
             userParams: Record<string, any>
             serverParams: Record<string, string>
             routeName: string
+            timeout: number
         } ): Promise<{ struct: any }>
 
         static prepareServerTool( params: {
@@ -27,6 +28,7 @@ declare module 'flowmcp' {
             handlerMap: any
             serverParams: Record<string, string>
             routeName: string
+            timeout: number
         } ): {
             toolName: string
             description: string
